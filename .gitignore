@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+build/
+out/
+.cache/
+/tmp_test_*

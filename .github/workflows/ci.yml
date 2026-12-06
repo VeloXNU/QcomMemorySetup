@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Python probe tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Build and run C++ ASan/UBSan driver tests
+        run: |
+          g++ -std=c++17 -O1 -g -Wall -Wextra -Werror \
+            -fsanitize=address,undefined -Idriver/include \
+            driver/tests/test_qcom_memory_setup.cpp -o /tmp/test_qcom_memory_setup
+          /tmp/test_qcom_memory_setup
