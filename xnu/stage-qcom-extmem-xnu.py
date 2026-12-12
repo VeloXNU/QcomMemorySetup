@@ -328,7 +328,9 @@ arm_vm_extmem_reserve(void)
 		memcpy(&max_pa_bits, prop, 4);
 	}
 	const uint64_t pa_limit = (max_pa_bits >= 32 && max_pa_bits < 52) ? (1ULL << max_pa_bits) : (1ULL << 36);
-	vm_map_address_t cursor = (gVirtBase & ~((vm_map_address_t)ARM_TT_L1_OFFMASK)) - ((vm_map_address_t)4ULL << 30);
+	/* Align highmem VA reservations to 1 GiB (safe on both 4K L1 and 16K 32 MiB L2 twigs; ARM_TT_L1_OFFMASK is 64 GiB on 16K). */
+	const uint64_t va_align_mask = (1ULL << 30) - 1ULL;
+	vm_map_address_t cursor = (gVirtBase & ~((vm_map_address_t)va_align_mask)) - ((vm_map_address_t)4ULL << 30);
 	const vm_map_address_t va_floor = VM_MIN_KERNEL_AND_KEXT_ADDRESS + ((vm_map_address_t)4ULL << 30);
 	const vm_map_address_t va_top = cursor;
 	uint64_t total_pages = 0;
@@ -364,7 +366,7 @@ arm_vm_extmem_reserve(void)
 		if (bk == 1U && end > gPhysBase) end = gPhysBase & ~((uint64_t)ARM_TT_TWIG_OFFMASK);
 		if (end <= base) continue;
 		const uint64_t len = end - base;
-		const uint64_t va_len = (len + (uint64_t)ARM_TT_L1_OFFMASK) & ~((uint64_t)ARM_TT_L1_OFFMASK);
+		const uint64_t va_len = (len + va_align_mask) & ~va_align_mask;
 		if (cursor < va_floor + va_len) break;
 		cursor -= va_len;
 		kern_extmem_spans[kern_extmem_span_count].pa_base = base;
